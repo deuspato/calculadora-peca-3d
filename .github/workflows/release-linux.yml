@@ -1,0 +1,77 @@
+name: Release Linux (AppImage)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar dependências GTK4 e ferramentas AppImage
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libgtk-4-dev \
+            pkg-config \
+            build-essential \
+            libfuse2 \
+            librsvg2-dev \
+            adwaita-icon-theme \
+            wget
+
+      - name: Compilar Release
+        run: cargo build --release
+
+      - name: Montar AppDir e gerar AppImage
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+          DEPLOY_GTK_VERSION: "4"
+        run: |
+          APP="calculadora_3d"
+          mkdir -p AppDir/usr/bin AppDir/usr/share/applications AppDir/usr/share/icons/hicolor/scalable/apps
+
+          cp "target/release/${APP}" AppDir/usr/bin/
+
+          cat <<EOF > "AppDir/usr/share/applications/${APP}.desktop"
+          [Desktop Entry]
+          Type=Application
+          Name=Calculadora Peca 3D
+          Exec=${APP}
+          Icon=${APP}
+          Categories=Utility;
+          EOF
+
+          # Ícone SVG simples de fallback (troque pelo seu ícone se tiver um no repo)
+          cat <<'EOF' > "AppDir/usr/share/icons/hicolor/scalable/apps/${APP}.svg"
+          <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+            <rect width="256" height="256" rx="48" fill="#3584e4"/>
+            <text x="50%" y="56%" font-family="sans-serif" font-size="96" font-weight="bold" fill="white" text-anchor="middle" dominant-baseline="middle">3D</text>
+          </svg>
+          EOF
+
+          wget -q https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+          wget -q https://raw.githubusercontent.com/linuxdeploy/linuxdeploy-plugin-gtk/master/linuxdeploy-plugin-gtk.sh
+          chmod +x linuxdeploy-x86_64.AppImage linuxdeploy-plugin-gtk.sh
+
+          ./linuxdeploy-x86_64.AppImage \
+            --appdir AppDir \
+            --desktop-file "AppDir/usr/share/applications/${APP}.desktop" \
+            --icon-file "AppDir/usr/share/icons/hicolor/scalable/apps/${APP}.svg" \
+            --plugin gtk \
+            --output appimage
+
+          mv *.AppImage "${APP}-x86_64.AppImage"
+
+      - name: Publicar AppImage no GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          files: calculadora_3d-x86_64.AppImage
