@@ -49,7 +49,9 @@ jobs:
           cp -r /ucrt64/lib/gdk-pixbuf-2.0 dist/lib/
           cp -r /ucrt64/share/icons/Adwaita /ucrt64/share/icons/hicolor dist/share/icons/ 2>/dev/null || true
 
-          7z a "${APP}-windows-x64.zip" ./dist/*
+      - name: Compactar ZIP
+        shell: pwsh
+        run: Compress-Archive -Path dist\* -DestinationPath calculadora_3d-windows-x64.zip -Force
 
       - name: Publicar no GitHub Releases
         uses: softprops/action-gh-release@v2
