@@ -69,7 +69,7 @@ jobs:
             --plugin gtk \
             --output appimage
 
-          mv *.AppImage "${APP}-x86_64.AppImage"
+          mv Calculadora_Peca_3D-x86_64.AppImage "${APP}-x86_64.AppImage"
 
       - name: Publicar AppImage no GitHub Releases
         uses: softprops/action-gh-release@v2
