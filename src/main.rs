@@ -1,3 +1,4 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 use gtk4::prelude::*;
 use gtk4::{
     Application, ApplicationWindow, Box, Button, Entry, Grid, Label, Orientation, Separator,

@@ -1,0 +1,56 @@
+name: Release Windows
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-rust
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-gtk4
+            mingw-w64-ucrt-x86_64-librsvg
+            mingw-w64-ucrt-x86_64-adwaita-icon-theme
+
+      - name: Compilar Release
+        run: cargo build --release
+
+      - name: Montar bundle Windows
+        run: |
+          APP="calculadora-peca-3d"
+          mkdir -p dist/bin dist/lib dist/share/glib-2.0/schemas dist/share/icons
+
+          cp "target/release/${APP}.exe" dist/bin/
+          cp /ucrt64/bin/gspawn-win64-helper*.exe dist/bin/ 2>/dev/null || true
+
+          ldd "dist/bin/${APP}.exe" \
+            | awk '/\/ucrt64\/bin\// {print $3}' \
+            | xargs -r -I{} cp -u "{}" dist/bin/
+
+          cp /ucrt64/share/glib-2.0/schemas/gschemas.compiled dist/share/glib-2.0/schemas/
+          cp -r /ucrt64/lib/gdk-pixbuf-2.0 dist/lib/
+          cp -r /ucrt64/share/icons/Adwaita /ucrt64/share/icons/hicolor dist/share/icons/ 2>/dev/null || true
+
+          7z a "${APP}-windows-x64.zip" ./dist/*
+
+      - name: Publicar no GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          files: calculadora-peca-3d-windows-x64.zip
